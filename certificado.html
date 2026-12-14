@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Certificado</title>
+<link rel="stylesheet" href="estilo.css?v=1">
+<script src="config.js?v=1"></script>
+<script src="lib/qrcode-generator.js"></script>
+<script src="comum.js?v=1"></script>
+<script src="cert.js?v=1"></script>
+<style>
+  @page { size: A4 landscape; margin: 0; }
+  #folhas { padding: 16px 0 40px; }
+  #folhas .moldura { width: calc(297mm * var(--esc, 1)); height: calc(210mm * var(--esc, 1)); margin: 0 auto 20px; box-shadow: 0 4px 24px rgba(0,0,0,.15); overflow: hidden; }
+  #folhas .folha { transform: scale(var(--esc, 1)); transform-origin: 0 0; }
+  .ferr { position: sticky; top: 0; z-index: 5; background: var(--cor-escura); color: #fff; padding: 10px 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .ferr .btn { background: #fff; color: var(--cor-escura); }
+  .ferr span { margin-right: auto; font-weight: 600; }
+  @media print {
+    body { background: #fff; }
+    .ferr, .capa, main.estreito, .rodape { display: none !important; }
+    #folhas { padding: 0; }
+    #folhas .moldura { width: 297mm; height: 210mm; margin: 0; box-shadow: none; break-after: page; page-break-after: always; }
+    #folhas .moldura:last-child { break-after: auto; page-break-after: auto; }
+    #folhas .folha { transform: none; }
+  }
+</style>
+</head>
+<body>
+<header class="capa" id="capa"><div class="conteudo"><img id="evLogo" class="logo oculto" alt=""><h1 id="evNome">Certificado</h1><p class="tema">Emissão de certificado</p></div></header>
+<main class="estreito" id="principal">
+  <section class="cartao" id="cartaoForm">
+    <h2>Emitir certificado</h2>
+    <p class="sub">Informe o e-mail usado na inscrição e os 4 últimos dígitos do telefone.</p>
+    <div id="msg" class="aviso erro oculto" role="alert"></div>
+    <form id="form" novalidate>
+      <label class="campo"><span>E-mail</span><input type="email" name="email" autocomplete="email" required></label>
+      <label class="campo"><span>4 últimos dígitos do telefone</span><input type="text" name="final" inputmode="numeric" maxlength="4" required></label>
+      <button class="btn largo" id="btn" type="submit">Emitir certificado</button>
+    </form>
+    <p class="rodape"><a id="voltar" href="index.html">← Voltar à página do evento</a></p>
+  </section>
+</main>
+
+<div class="ferr oculto" id="ferr"><span id="ferrTxt"></span><button class="btn peq" id="imprimir" type="button">Baixar PDF / imprimir</button></div>
+<div id="folhas"></div>
+
+<script>
+(async function () {
+  const { $, esc, urlSegura } = UTIL;
+  const slug = UTIL.param("e"), lote = UTIL.param("lote"), previa = UTIL.param("previa"), soCodigo = UTIL.param("codigo");
+  let EV = null;
+  const erro = (m) => { $("msg").textContent = m; $("msg").className = "aviso erro"; $("msg").classList.toggle("oculto", !m); };
+  const info = (m) => { $("msg").textContent = m; $("msg").className = "aviso info"; };
+
+  function escala() {
+    const w = Math.min(window.innerWidth - 24, 1123);
+    document.documentElement.style.setProperty("--esc", Math.min(1, w / 1123));
+  }
+  window.addEventListener("resize", escala); escala();
+
+  function mostrar(lista, texto) {
+    $("folhas").innerHTML = "";
+    lista.forEach((p) => { const m = document.createElement("div"); m.className = "moldura"; m.appendChild(CERT.render(EV, p)); $("folhas").appendChild(m); });
+    $("ferrTxt").textContent = texto; $("ferr").classList.remove("oculto");
+    $("capa").classList.add("oculto"); $("principal").classList.add("oculto");
+    document.title = "Certificado — " + EV.nome;
+  }
+  $("imprimir").onclick = async () => {
+    await Promise.all([...document.images].map((i) => i.complete ? 0 : new Promise((r) => { i.onload = i.onerror = r; })));
+    if (document.fonts) await document.fonts.ready;
+    window.print();
+  };
+
+  if (!slug) { location.replace("index.html"); return; }
+  $("voltar").href = "evento.html?e=" + encodeURIComponent(slug) + "#certificado";
+
+  // ----- administração: prévia ou lote (exige login de administrador neste navegador) -----
+  if (lote || previa) {
+    $("cartaoForm").innerHTML = `<h2>Carregando certificados…</h2><div id="msg" class="aviso erro oculto"></div>`;
+    try {
+      const evs = await API.rpc("admin_eventos"), ev = evs.find((x) => x.slug === slug);
+      if (!ev) throw new Error("Evento não encontrado.");
+      const d = await API.rpc("admin_evento", { p_id: ev.id });
+      EV = { nome: d.evento.nome, config: d.evento.config }; UTIL.tema((EV.config || {}).cor);
+      if (previa) return mostrar([{ nome: "Nome Completo do Participante", codigo: "ABCDE23456", carga_horaria: (EV.config.cert || {}).carga_horaria || 20,
+                                     oficinas: "Oficina de exemplo", instituicao: "Instituição de exemplo", frequencia: 100 }], "Prévia do modelo (dados fictícios)");
+      let l = (await API.rpc("admin_inscricoes", { p_evento: ev.id })).filter((i) => i.certificado && i.certificado.status === "OK");
+      if (soCodigo) l = l.filter((i) => i.codigo === soCodigo);
+      if (!l.length) { $("cartaoForm").innerHTML = `<h2>Nenhum certificado para gerar</h2><p class="sub">Ninguém atende ao critério de emissão configurado.</p>`; return; }
+      mostrar(l.map((i) => ({ ...i.certificado, instituicao: i.instituicao })), l.length === 1 ? "1 certificado" : l.length + " certificados — na janela de impressão, escolha “Salvar como PDF”");
+    } catch (e) {
+      $("cartaoForm").innerHTML = `<h2>Acesso restrito</h2><div class="aviso erro">${esc(e.codigo === "SEM_PERMISSAO" || e.codigo === "SESSAO_EXPIRADA" ? "Entre na administração (admin.html) com uma conta de administrador e tente de novo." : e.message)}</div><a href="admin.html">Ir para a administração</a>`;
+    }
+    return;
+  }
+
+  // ----- participante -----
+  try {
+    const ev = await API.rpc("evento_publico", { p_slug: slug });
+    EV = { nome: ev.nome, config: ev.config }; UTIL.tema((ev.config || {}).cor);
+    $("evNome").textContent = ev.nome; document.title = "Certificado — " + ev.nome;
+    if (urlSegura(ev.config.logo_url)) { $("evLogo").src = ev.config.logo_url; $("evLogo").classList.remove("oculto"); }
+    if (!ev.cert_liberado) { info("A emissão de certificados deste evento ainda não foi liberada."); $("form").classList.add("oculto"); return; }
+  } catch (e) { erro(e.message); $("form").classList.add("oculto"); return; }
+
+  $("form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target, email = f.email.value.trim(), final = f.final.value.replace(/\D/g, "");
+    if (!email || final.length !== 4) return erro("Informe o e-mail e os 4 últimos dígitos do telefone.");
+    erro(""); $("btn").disabled = true;
+    try {
+      const r = await API.rpc("emitir_certificado", { p_slug: slug, p_email: email, p_final_telefone: final });
+      if (r.status === "OK") { EV.config = { ...EV.config, cert: r.cert || {} }; return mostrar([r], "Seu certificado está pronto"); }
+      if (r.status === "NAO_LIBERADO") return info("A emissão de certificados deste evento ainda não foi liberada.");
+      if (r.status === "FREQUENCIA_INSUFICIENTE") return info(`Sua frequência registrada foi de ${r.frequencia}% (${r.presentes} de ${r.total} períodos), abaixo do mínimo de ${UTIL.numero(r.minima)}% para o certificado. Se houver engano, procure a organização.`);
+      if (r.status === "NAO_CREDENCIADO") return info("Não há registro do seu credenciamento no evento. Se houver engano, procure a organização.");
+      erro("Não foi possível emitir o certificado.");
+    } catch (ex) { erro(ex.message); }
+    finally { $("btn").disabled = false; }
+  });
+})();
+</script>
+</body>
+</html>

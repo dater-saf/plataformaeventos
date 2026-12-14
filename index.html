@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eventos</title>
+<link rel="stylesheet" href="estilo.css?v=1">
+<script src="config.js?v=1"></script>
+<script src="comum.js?v=1"></script>
+<style>
+  .ev { display: flex; gap: 14px; align-items: center; padding: 14px; border: 1.5px solid var(--linha); border-radius: 12px; text-decoration: none; color: inherit; }
+  .ev + .ev { margin-top: 10px; }
+  .ev:hover { border-color: var(--cor); background: var(--cor-clara); }
+  .ev img { width: 84px; height: 56px; object-fit: contain; flex: none; }
+  .ev .marca { width: 10px; align-self: stretch; border-radius: 6px; flex: none; }
+  .ev b { display: block; font-size: 17px; }
+  .ev small { color: var(--suave); }
+</style>
+</head>
+<body>
+<header class="capa"><div class="conteudo"><h1 id="titulo">Eventos</h1><p class="tema">Escolha o evento para se inscrever, ver a programação ou emitir o certificado.</p></div></header>
+<main class="estreito">
+  <section class="cartao"><div id="lista"><p class="sub">Carregando…</p></div></section>
+</main>
+<p class="rodape"><a href="admin.html">Área da organização</a></p>
+<script>
+(async function () {
+  const { $, esc, urlSegura } = UTIL;
+  $("titulo").textContent = PLATAFORMA.nome || "Eventos"; document.title = PLATAFORMA.nome || "Eventos";
+  try {
+    const l = await API.rpc("listar_eventos");
+    $("lista").innerHTML = l.length ? l.map((e) => `<a class="ev" href="evento.html?e=${encodeURIComponent(e.slug)}">
+      ${urlSegura(e.logo_url) ? `<img src="${esc(e.logo_url)}" alt="">` : `<span class="marca" style="background:${/^#[0-9a-f]{6}$/i.test(e.cor || "") ? e.cor : "var(--cor)"}"></span>`}
+      <span><b>${esc(e.nome)}</b><small>${esc([e.data_texto, e.local].filter(Boolean).join(" · "))}</small><br>
+      ${e.inscricoes_abertas ? '<span class="selo ok">Inscrições abertas</span>' : '<span class="selo pend">Inscrições encerradas</span>'}</span></a>`).join("")
+      : `<p class="sub">Nenhum evento publicado no momento.</p>`;
+  } catch (e) { $("lista").innerHTML = `<div class="aviso erro">${esc(e.message)}</div>`; }
+})();
+</script>
+</body>
+</html>

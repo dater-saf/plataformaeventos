@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Validar certificado</title>
+<link rel="stylesheet" href="estilo.css?v=1">
+<script src="config.js?v=1"></script>
+<script src="comum.js?v=1"></script>
+</head>
+<body>
+<header class="capa"><div class="conteudo"><h1>Validação de certificado</h1><p class="tema">Confira se um certificado foi emitido por esta plataforma.</p></div></header>
+<main class="estreito">
+  <section class="cartao">
+    <form id="form" novalidate>
+      <label class="campo"><span>Código de validação</span><input type="text" name="c" placeholder="XXXXX-XXXXX" autocomplete="off" style="text-transform:uppercase"></label>
+      <button class="btn largo" type="submit">Validar</button>
+    </form>
+    <div id="res" style="margin-top:18px"></div>
+  </section>
+</main>
+<script>
+(function () {
+  const { $, esc } = UTIL, f = $("form");
+  async function validar(c) {
+    $("res").innerHTML = '<p class="sub">Consultando…</p>';
+    try {
+      const r = await API.rpc("validar_certificado", { p_codigo: c });
+      $("res").innerHTML = r.status === "OK"
+        ? `<div class="aviso ok"><b>Certificado válido.</b></div><div class="dados"><div><span>Participante</span><span>${esc(r.nome)}</span></div>
+           <div><span>Evento</span><span>${esc(r.evento)}</span></div>${r.data_texto ? `<div><span>Data</span><span>${esc(r.data_texto)}</span></div>` : ""}
+           ${r.carga_horaria ? `<div><span>Carga horária</span><span>${esc(UTIL.numero(r.carga_horaria))} h</span></div>` : ""}</div>`
+        : `<div class="aviso erro"><b>Certificado não encontrado.</b> Confira o código digitado.</div>`;
+    } catch (e) { $("res").innerHTML = `<div class="aviso erro">${esc(e.message)}</div>`; }
+  }
+  f.onsubmit = (e) => { e.preventDefault(); if (f.c.value.trim()) validar(f.c.value); };
+  const c = UTIL.param("c"); if (c) { f.c.value = UTIL.formataCodigo(c); validar(c); }
+})();
+</script>
+</body>
+</html>

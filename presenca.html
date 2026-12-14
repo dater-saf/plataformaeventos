@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Lista de presença</title>
+<link rel="stylesheet" href="estilo.css?v=1">
+<script src="config.js?v=1"></script>
+<script src="comum.js?v=1"></script>
+<style>
+  .sessao-chip { display: inline-block; background: var(--cor-clara); color: var(--cor-escura); font-weight: 700; border-radius: 99px; padding: 6px 14px; margin: 4px 0 18px; }
+  .ok-grande { font-size: 64px; line-height: 1; color: var(--ok); font-weight: 800; }
+  .estado h2 { margin-top: 10px; }
+  .lembrar { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--suave); margin: -4px 0 18px; }
+  .lembrar input { accent-color: var(--cor); width: 17px; height: 17px; }
+</style>
+</head>
+<body>
+<header class="capa"><div class="conteudo"><img id="evLogo" class="logo oculto" alt=""><h1 id="evNome">Lista de presença</h1></div></header>
+<main class="estreito">
+  <section class="cartao">
+    <div id="stCarregando" class="centro sub">Carregando…</div>
+    <div id="stInvalida" class="estado centro oculto">
+      <h2>QR de presença inválido</h2>
+      <p class="sub">Leia novamente o QR code exibido no evento. Se o problema continuar, procure a equipe.</p>
+    </div>
+    <div id="stFechada" class="estado centro oculto">
+      <div class="sessao-chip" data-rotulo></div>
+      <h2>A lista de presença deste período não está aberta</h2>
+      <p class="sub">A equipe abre a lista durante a atividade. Aguarde o aviso e tente de novo.</p>
+      <button class="btn sec" type="button" id="btnTentar">Tentar de novo</button>
+    </div>
+    <div id="stForm" class="oculto">
+      <h2>Registrar presença</h2>
+      <div class="sessao-chip" data-rotulo></div>
+      <div id="erroPres" class="aviso erro oculto" role="alert"></div>
+      <form id="formPres" novalidate>
+        <label class="campo"><span>E-mail usado na inscrição</span><input type="email" name="email" autocomplete="email" required></label>
+        <label class="campo"><span>4 últimos dígitos do telefone</span><input type="text" name="final" inputmode="numeric" maxlength="4" autocomplete="off" required></label>
+        <label class="lembrar"><input type="checkbox" name="lembrar" checked> Lembrar meus dados neste celular</label>
+        <button class="btn largo" id="btnPres" type="submit">Confirmar presença</button>
+      </form>
+    </div>
+    <div id="stOk" class="estado centro oculto">
+      <div class="ok-grande">✓</div>
+      <h2 id="okTitulo">Presença registrada</h2>
+      <p style="font-size:20px;font-weight:700;margin:6px 0" id="okNome"></p>
+      <div class="sessao-chip" id="okSessao"></div>
+      <p class="sub">Pode fechar esta página.</p>
+    </div>
+  </section>
+</main>
+<script>
+(function () {
+  const { $, urlSegura } = UTIL;
+  const token = UTIL.param("t") || "";
+  const estados = ["stCarregando", "stInvalida", "stFechada", "stForm", "stOk"];
+  const mostra = (id) => estados.forEach((e) => $(e).classList.toggle("oculto", e !== id));
+  const rotulo = (t) => document.querySelectorAll("[data-rotulo]").forEach((el) => el.textContent = t);
+  const KEY = "ev_presenca_dados";
+  try { const d = JSON.parse(localStorage.getItem(KEY)); if (d) { $("formPres").email.value = d.email || ""; $("formPres").final.value = d.final || ""; } } catch {}
+
+  async function carregar() {
+    mostra("stCarregando");
+    if (!token) return mostra("stInvalida");
+    try {
+      const r = await API.rpc("info_sessao", { p_token: token });
+      if (r.status === "INVALIDA") return mostra("stInvalida");
+      UTIL.tema(r.cor); $("evNome").textContent = r.evento; document.title = "Presença — " + r.evento;
+      if (urlSegura(r.logo_url)) { $("evLogo").src = r.logo_url; $("evLogo").classList.remove("oculto"); }
+      rotulo(r.rotulo);
+      mostra(r.status === "ABERTA" ? "stForm" : "stFechada");
+    } catch (e) { $("stCarregando").textContent = "Sem conexão. Verifique a internet e recarregue a página."; }
+  }
+  $("btnTentar").onclick = carregar;
+
+  $("formPres").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target, email = f.email.value.trim(), final = f.final.value.replace(/\D/g, ""), err = $("erroPres");
+    err.classList.add("oculto");
+    if (!email || final.length !== 4) { err.textContent = "Informe o e-mail e os 4 últimos dígitos do telefone."; err.classList.remove("oculto"); return; }
+    $("btnPres").disabled = true; $("btnPres").textContent = "Enviando…";
+    try {
+      const r = await API.rpc("registrar_presenca", { p_token: token, p_email: email, p_final_telefone: final });
+      try { f.lembrar.checked ? localStorage.setItem(KEY, JSON.stringify({ email, final })) : localStorage.removeItem(KEY); } catch {}
+      $("okTitulo").textContent = r.status === "OK" ? "Presença registrada" : "Sua presença já estava registrada";
+      $("okNome").textContent = r.nome; $("okSessao").textContent = r.sessao;
+      mostra("stOk"); if (navigator.vibrate) navigator.vibrate(80);
+    } catch (ex) {
+      if (ex.codigo === "SESSAO_FECHADA") return carregar();
+      err.textContent = ex.message; err.classList.remove("oculto");
+    } finally { $("btnPres").disabled = false; $("btnPres").textContent = "Confirmar presença"; }
+  });
+  carregar();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inscrição</title>
+<link rel="stylesheet" href="estilo.css?v=1">
+<script src="config.js?v=1"></script>
+<script src="lib/qrcode-generator.js"></script>
+<script src="comum.js?v=1"></script>
+</head>
+<body>
+
+<header class="capa">
+  <div class="conteudo">
+    <img id="evLogo" class="logo oculto" alt="">
+    <img id="evBanner" class="banner oculto" alt="">
+    <h1 id="evNome">Carregando…</h1>
+    <p class="tema oculto" id="evTema"></p>
+    <div class="meta"><span class="chip oculto" id="evData"></span><span class="chip oculto" id="evLocal"></span></div>
+  </div>
+</header>
+
+<main class="estreito">
+  <div id="erroGeral" class="cartao oculto"><div class="aviso erro" id="erroGeralTxt"></div><a href="index.html">Ver todos os eventos</a></div>
+
+  <nav class="abas oculto" id="abas" role="tablist">
+    <button role="tab" data-aba="inscricao" aria-selected="true">Inscrição</button>
+    <button role="tab" data-aba="programacao" class="oculto">Programação</button>
+    <button role="tab" data-aba="certificado" class="oculto">Certificado</button>
+  </nav>
+
+  <!-- ===== INSCRIÇÃO ===== -->
+  <section id="aba-inscricao" class="cartao oculto">
+    <!-- formulário -->
+    <div id="telaForm">
+      <h2>Faça sua inscrição</h2>
+      <p class="sub" id="evSobre"></p>
+      <div id="avisoFechado" class="aviso info oculto"></div>
+      <div id="erroForm" class="aviso erro oculto" role="alert"></div>
+      <form id="form" novalidate>
+        <fieldset>
+          <legend>Seus dados</legend>
+          <label class="campo"><span>Nome completo</span><input type="text" name="nome" autocomplete="name" required></label>
+          <label class="campo"><span>E-mail</span><input type="email" name="email" autocomplete="email" required></label>
+          <label class="campo"><span>Telefone / WhatsApp</span><input type="tel" name="telefone" autocomplete="tel" placeholder="(00) 00000-0000" required></label>
+          <label class="campo" id="cInst"><span>Instituição / organização <i></i></span><input type="text" name="instituicao" autocomplete="organization"></label>
+          <div class="linha2" id="cMun">
+            <label class="campo"><span>Município <i></i></span><input type="text" name="municipio" autocomplete="address-level2"></label>
+            <label class="campo"><span>UF</span><select name="uf"><option value=""></option></select></label>
+          </div>
+          <div id="extras"></div>
+        </fieldset>
+
+        <fieldset id="blocoOficinas" class="oculto">
+          <legend id="tituloOficinas">Escolha sua oficina</legend>
+          <p class="peq-txt" id="regraOficinas" style="margin:-6px 0 10px"></p>
+          <div id="oficinas" class="oficinas"></div>
+        </fieldset>
+
+        <label class="aceite"><input type="checkbox" name="consentimento"><span id="textoLgpd"></span></label>
+        <br>
+        <button class="btn largo" id="btnEnviar" type="submit">Concluir inscrição</button>
+      </form>
+      <p class="rodape">Já se inscreveu? <button class="link" id="irRecuperar" type="button">Recuperar meu QR code</button></p>
+    </div>
+
+    <!-- recuperar -->
+    <div id="telaRecuperar" class="oculto">
+      <h2>Recuperar meu QR code</h2>
+      <p class="sub">Informe o e-mail da inscrição e os 4 últimos dígitos do telefone.</p>
+      <div id="erroRec" class="aviso erro oculto" role="alert"></div>
+      <form id="formRec" novalidate>
+        <label class="campo"><span>E-mail</span><input type="email" name="email" autocomplete="email" required></label>
+        <label class="campo"><span>4 últimos dígitos do telefone</span><input type="text" name="final" inputmode="numeric" maxlength="4" required></label>
+        <button class="btn largo" id="btnRec" type="submit">Buscar inscrição</button>
+      </form>
+      <p class="rodape"><button class="link" id="voltarForm" type="button">← Voltar</button></p>
+    </div>
+
+    <!-- comprovante com QR -->
+    <div id="telaQR" class="centro oculto">
+      <h2 id="qrTitulo">Inscrição confirmada!</h2>
+      <p class="sub">Apresente este QR code no credenciamento. Ele vale para <strong>uma única retirada</strong> de material.</p>
+      <div class="qr-area">
+        <canvas id="qrCanvas" aria-label="QR code da inscrição"></canvas>
+        <div class="codigo" id="qrCodigo"></div>
+        <div id="qrStatus"></div>
+      </div>
+      <div class="dados">
+        <div><span>Participante</span><span id="qrNome"></span></div>
+        <div id="qrLinhaOf"><span id="qrRotuloOf">Oficina</span><span id="qrOficina"></span></div>
+        <div><span>Evento</span><span id="qrEvento"></span></div>
+      </div>
+      <div class="acoes">
+        <button class="btn" id="btnBaixar" type="button">Baixar QR code</button>
+        <button class="btn sec" id="btnImprimir" type="button">Imprimir</button>
+      </div>
+      <p class="rodape">Dica: tire um print desta tela ou baixe a imagem. Se perder, use “Recuperar meu QR code”.<br>
+        <button class="link nao-imprimir" id="novaInscricao" type="button">Voltar ao início</button></p>
+    </div>
+  </section>
+
+  <!-- ===== PROGRAMAÇÃO ===== -->
+  <section id="aba-programacao" class="cartao oculto"><div id="programacao"></div></section>
+
+  <!-- ===== CERTIFICADO ===== -->
+  <section id="aba-certificado" class="cartao oculto">
+    <h2>Certificado de participação</h2>
+    <p class="sub" id="regraCert">Informe o e-mail da inscrição e os 4 últimos dígitos do telefone para emitir seu certificado.</p>
+    <a class="btn largo" id="linkCert">Emitir meu certificado</a>
+  </section>
+</main>
+
+<footer class="rodape-inst"><img id="evRodape" class="oculto" alt=""></footer>
+
+<script>
+(function () {
+  const { $, esc, urlSegura } = UTIL;
+  const slug = UTIL.param("e");
+  let EV = null, atual = null;
+
+  function erroEm(el, msg) { el.textContent = msg; el.classList.toggle("oculto", !msg); if (msg) el.scrollIntoView({ block: "center", behavior: "smooth" }); }
+  function falhaGeral(msg) { $("evNome").textContent = "Evento"; $("erroGeralTxt").textContent = msg; $("erroGeral").classList.remove("oculto"); }
+
+  // ---------- abas ----------
+  function aba(nome) {
+    document.querySelectorAll("#abas button").forEach((b) => b.setAttribute("aria-selected", b.dataset.aba === nome));
+    ["inscricao", "programacao", "certificado"].forEach((a) => $("aba-" + a).classList.toggle("oculto", a !== nome));
+    history.replaceState(null, "", "#" + nome);
+  }
+  document.querySelectorAll("#abas button").forEach((b) => b.onclick = () => aba(b.dataset.aba));
+
+  const telas = ["telaForm", "telaRecuperar", "telaQR"];
+  function tela(t) { telas.forEach((x) => $(x).classList.toggle("oculto", x !== t)); window.scrollTo({ top: 0 }); }
+
+  // ---------- montar a página a partir dos dados do evento ----------
+  function montar() {
+    const c = EV.config || {};
+    UTIL.tema(c.cor);
+    document.title = "Inscrição — " + EV.nome;
+    $("evNome").textContent = EV.nome;
+    if (urlSegura(c.logo_url)) { $("evLogo").src = c.logo_url; $("evLogo").alt = EV.nome; $("evLogo").classList.remove("oculto"); }
+    if (urlSegura(c.banner_url)) { $("evBanner").src = c.banner_url; $("evBanner").classList.remove("oculto"); }
+    if (urlSegura(c.rodape_url)) { $("evRodape").src = c.rodape_url; $("evRodape").alt = c.rodape_alt || "Realização"; $("evRodape").classList.remove("oculto"); }
+    if (c.tema) { $("evTema").textContent = c.tema; $("evTema").classList.remove("oculto"); }
+    if (c.data_texto) { $("evData").textContent = c.data_texto; $("evData").classList.remove("oculto"); }
+    if (c.local) { $("evLocal").textContent = c.local; $("evLocal").classList.remove("oculto"); }
+    $("evSobre").textContent = c.sobre || "Preencha seus dados para se inscrever. Ao final, você recebe um QR code para o credenciamento.";
+    $("textoLgpd").textContent = c.texto_lgpd || "Autorizo o uso dos meus dados para fins de organização, credenciamento e certificação deste evento, conforme a Lei Geral de Proteção de Dados (Lei nº 13.709/2018).";
+
+    // campos configuráveis
+    const campos = c.campos || {};
+    const modo = (k) => campos[k] || "opcional";
+    const ajusta = (bloco, k) => {
+      const m = modo(k);
+      $(bloco).classList.toggle("oculto", m === "oculto");
+      $(bloco).querySelectorAll("i").forEach((i) => i.textContent = m === "opcional" ? "(opcional)" : "");
+    };
+    ajusta("cInst", "instituicao"); ajusta("cMun", "municipio");
+    const ufs = "AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split(" ");
+    document.querySelector("select[name=uf]").insertAdjacentHTML("beforeend", ufs.map((u) => `<option>${u}</option>`).join(""));
+
+    $("extras").innerHTML = (c.extras || []).map((x) => {
+      const id = "x_" + esc(x.id), rot = esc(x.rotulo) + (x.obrigatorio ? "" : " <i>(opcional)</i>");
+      const ajuda = x.ajuda ? `<small>${esc(x.ajuda)}</small>` : "";
+      if (x.tipo === "selecao") return `<label class="campo"><span>${rot}</span><select name="${id}" data-extra="${esc(x.id)}"><option value=""></option>${(x.opcoes || []).map((o) => `<option>${esc(o)}</option>`).join("")}</select>${ajuda}</label>`;
+      if (x.tipo === "sim_nao") return `<label class="campo"><span>${rot}</span><select name="${id}" data-extra="${esc(x.id)}"><option value=""></option><option>Sim</option><option>Não</option></select>${ajuda}</label>`;
+      if (x.tipo === "texto_longo") return `<label class="campo"><span>${rot}</span><textarea name="${id}" data-extra="${esc(x.id)}" maxlength="500"></textarea>${ajuda}</label>`;
+      return `<label class="campo"><span>${rot}</span><input type="text" name="${id}" data-extra="${esc(x.id)}" maxlength="500">${ajuda}</label>`;
+    }).join("");
+
+    // oficinas
+    if ((EV.oficinas || []).length && EV.max_oficinas > 0) {
+      $("blocoOficinas").classList.remove("oculto");
+      $("tituloOficinas").textContent = c.titulo_oficinas || (EV.max_oficinas > 1 ? "Escolha suas oficinas" : "Escolha sua oficina");
+      const min = Math.min(EV.min_oficinas, EV.oficinas.length), max = EV.max_oficinas;
+      $("regraOficinas").textContent = max === 1 ? (min ? "Escolha uma opção." : "Escolha uma opção (opcional).")
+        : min === max ? `Escolha ${max} opções.` : min ? `Escolha de ${min} a ${max} opções.` : `Escolha até ${max} opções (opcional).`;
+      desenhaOficinas();
+    }
+
+    // programação
+    const prog = EV.programacao || [];
+    if (prog.length) {
+      document.querySelector('[data-aba=programacao]').classList.remove("oculto");
+      const dias = {};
+      prog.forEach((p) => (dias[p.dia || ""] = dias[p.dia || ""] || []).push(p));
+      $("programacao").innerHTML = `<h2>Programação</h2><br>` + Object.keys(dias).map((d) => `<div class="prog-dia"><h3>${esc(UTIL.dataLonga(d))}</h3>${
+        dias[d].map((p) => `<div class="prog-item"><div class="hora">${esc(p.inicio || "")}${p.fim ? "–" + esc(p.fim) : ""}</div>
+          <div><b>${esc(p.titulo)}</b>${p.descricao ? `<p>${esc(p.descricao)}</p>` : ""}${p.local ? `<p>📍 ${esc(p.local)}</p>` : ""}</div></div>`).join("")}</div>`).join("");
+    }
+
+    // certificado
+    if (EV.cert_liberado) {
+      document.querySelector('[data-aba=certificado]').classList.remove("oculto");
+      $("linkCert").href = "certificado.html?e=" + encodeURIComponent(EV.slug);
+      const cp = c.cert_publico || {};
+      if (cp.criterio === "frequencia") $("regraCert").textContent = `O certificado é emitido para quem teve pelo menos ${cp.freq_minima || 75}% de frequência. Tenha em mãos o e-mail da inscrição e os 4 últimos dígitos do telefone.`;
+    }
+
+    // inscrições fechadas
+    if (!EV.inscricoes_abertas) {
+      $("form").classList.add("oculto");
+      $("avisoFechado").textContent = EV.motivo_fechado === "LOTADO" ? "As vagas deste evento se esgotaram." : "As inscrições para este evento estão encerradas.";
+      $("avisoFechado").classList.remove("oculto");
+    } else if (EV.inscricao_fim) {
+      $("evSobre").textContent += " Inscrições até " + new Date(EV.inscricao_fim).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) + ".";
+    }
+
+    $("abas").classList.remove("oculto");
+    const ini = location.hash.slice(1);
+    aba(["programacao", "certificado"].includes(ini) && !document.querySelector(`[data-aba=${ini}]`).classList.contains("oculto") ? ini : "inscricao");
+  }
+
+  function desenhaOficinas() {
+    const box = $("oficinas"), multi = EV.max_oficinas > 1;
+    const marcadas = new Set([...document.querySelectorAll("input[name=oficina]:checked")].map((i) => i.value));
+    box.innerHTML = EV.oficinas.map((o) => {
+      const esg = o.restantes !== null && o.restantes <= 0;
+      const txt = o.restantes === null ? "" : esg ? "Vagas esgotadas" : (o.restantes === 1 ? "1 vaga restante" : o.restantes + " vagas restantes");
+      const info = [o.horario, o.local].filter(Boolean).map(esc).join(" · ");
+      return `<label class="oficina${esg ? " esgotada" : ""}">
+        <input type="${multi ? "checkbox" : "radio"}" name="oficina" value="${esc(o.id)}" ${esg ? "disabled" : ""} ${marcadas.has(o.id) && !esg ? "checked" : ""}>
+        <span><strong>${esc(o.nome)}</strong>${info ? `<span class="info">${info}</span>` : ""}${o.descricao ? `<p>${esc(o.descricao)}</p>` : ""}${txt ? `<span class="vagas">${txt}</span>` : ""}</span>
+      </label>`;
+    }).join("");
+    if (multi) box.querySelectorAll("input").forEach((i) => i.onchange = () => {
+      const n = box.querySelectorAll("input:checked").length;
+      box.querySelectorAll("input:not(:checked)").forEach((x) => { if (!x.closest(".esgotada")) x.disabled = n >= EV.max_oficinas; });
+    });
+  }
+
+  async function recarregar() {
+    try { EV = await API.rpc("evento_publico", { p_slug: slug }); desenhaOficinas(); } catch {}
+  }
+
+  // ---------- comprovante ----------
+  function mostraQR(d, titulo) {
+    atual = d;
+    $("qrTitulo").textContent = titulo;
+    UTIL.desenhaQR($("qrCanvas"), d.codigo, 320);
+    $("qrCodigo").textContent = UTIL.formataCodigo(d.codigo);
+    $("qrNome").textContent = d.nome; $("qrEvento").textContent = EV.nome;
+    $("qrLinhaOf").classList.toggle("oculto", !d.oficinas);
+    $("qrRotuloOf").textContent = (d.oficinas || "").includes(";") ? "Oficinas" : "Oficina";
+    $("qrOficina").textContent = d.oficinas || "";
+    $("qrStatus").innerHTML = d.credenciado_em ? `<span class="selo ok">Credenciamento feito em ${esc(UTIL.dataHora(d.credenciado_em))}</span>` : "";
+    tela("telaQR");
+  }
+
+  $("form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target, fd = new FormData(f);
+    const d = { nome: fd.get("nome"), email: fd.get("email"), telefone: fd.get("telefone"),
+                instituicao: fd.get("instituicao"), municipio: fd.get("municipio"), uf: fd.get("uf"),
+                consentimento: fd.get("consentimento") === "on", extras: {},
+                oficinas: fd.getAll("oficina") };
+    f.querySelectorAll("[data-extra]").forEach((el) => { if (el.value.trim()) d.extras[el.dataset.extra] = el.value.trim(); });
+    // conferências rápidas antes de enviar
+    const c = EV.config || {}, campos = c.campos || {};
+    let falta = null;
+    if (!String(d.nome || "").trim()) falta = "Informe seu nome completo.";
+    else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(d.email || "").trim())) falta = "Informe um e-mail válido.";
+    else if (UTIL.digitos(d.telefone).length < 10) falta = "Informe um telefone com DDD.";
+    else if (campos.instituicao === "obrigatorio" && !String(d.instituicao || "").trim()) falta = "Informe a instituição.";
+    else if (campos.municipio === "obrigatorio" && (!String(d.municipio || "").trim() || !d.uf)) falta = "Informe o município e a UF.";
+    else for (const x of c.extras || []) if (x.obrigatorio && !d.extras[x.id]) { falta = "Preencha: " + x.rotulo; break; }
+    const nOf = d.oficinas.length, minOf = Math.min(EV.min_oficinas, (EV.oficinas || []).length);
+    if (!falta && (EV.oficinas || []).length && EV.max_oficinas > 0 && nOf < minOf)
+      falta = EV.max_oficinas === 1 ? "Escolha uma oficina." : `Escolha pelo menos ${minOf} oficina(s).`;
+    if (!falta && !d.consentimento) falta = "É preciso aceitar o uso dos dados para concluir a inscrição.";
+    if (falta) return erroEm($("erroForm"), falta);
+
+    erroEm($("erroForm"), ""); $("btnEnviar").disabled = true; $("btnEnviar").textContent = "Enviando…";
+    try {
+      const r = await API.rpc("inscrever", { p_slug: slug, p_dados: d });
+      f.reset(); mostraQR(r, "Inscrição confirmada!");
+    } catch (err) {
+      erroEm($("erroForm"), err.message);
+      if (["OFICINA_ESGOTADA", "EVENTO_LOTADO", "INSCRICOES_ENCERRADAS"].includes(err.codigo)) recarregar();
+    } finally { $("btnEnviar").disabled = false; $("btnEnviar").textContent = "Concluir inscrição"; }
+  });
+
+  $("formRec").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target).entries());
+    erroEm($("erroRec"), ""); $("btnRec").disabled = true;
+    try { mostraQR(await API.rpc("recuperar_inscricao", { p_slug: slug, p_email: f.email, p_final_telefone: f.final }), "Sua inscrição"); e.target.reset(); }
+    catch (err) { erroEm($("erroRec"), err.message); }
+    finally { $("btnRec").disabled = false; }
+  });
+
+  $("irRecuperar").onclick = () => tela("telaRecuperar");
+  $("voltarForm").onclick = () => tela("telaForm");
+  $("novaInscricao").onclick = () => { tela("telaForm"); recarregar(); };
+  $("btnImprimir").onclick = () => window.print();
+  UTIL.mascaraTelefone(document.querySelector("input[name=telefone]"));
+  $("btnBaixar").onclick = () => {
+    const W = 600, cv = document.createElement("canvas"), x = cv.getContext("2d");
+    cv.width = W; cv.height = 800;
+    x.fillStyle = "#fff"; x.fillRect(0, 0, W, cv.height); x.textAlign = "center";
+    const cor = getComputedStyle(document.documentElement).getPropertyValue("--cor").trim() || "#1d5a3a";
+    x.fillStyle = cor; x.fillRect(0, 0, W, 120);
+    x.fillStyle = "#fff"; x.font = "bold 26px system-ui, sans-serif"; x.fillText(EV.nome, W / 2, 55, W - 40);
+    x.font = "19px system-ui, sans-serif"; x.fillText((EV.config || {}).data_texto || "", W / 2, 90, W - 40);
+    x.imageSmoothingEnabled = false; x.drawImage($("qrCanvas"), 100, 150, 400, 400);
+    x.fillStyle = "#1c2420"; x.font = "bold 32px ui-monospace, Menlo, monospace"; x.fillText(UTIL.formataCodigo(atual.codigo), W / 2, 600);
+    x.font = "bold 25px system-ui, sans-serif"; x.fillText(atual.nome, W / 2, 655, W - 40);
+    x.font = "20px system-ui, sans-serif"; x.fillStyle = "#5b675f"; x.fillText(atual.oficinas || "", W / 2, 695, W - 40);
+    x.font = "17px system-ui, sans-serif"; x.fillText("Apresente no credenciamento", W / 2, 760);
+    const a = document.createElement("a"); a.download = "qrcode-" + slug + "-" + atual.codigo + ".png"; a.href = cv.toDataURL("image/png"); a.click();
+  };
+
+  // ---------- início ----------
+  if (!slug) { location.replace("index.html"); return; }
+  API.rpc("evento_publico", { p_slug: slug }).then((ev) => { EV = ev; montar(); })
+    .catch((e) => falhaGeral(e.codigo === "EVENTO_NAO_ENCONTRADO" ? "Evento não encontrado. Confira o endereço." : e.message));
+})();
+</script>
+</body>
+</html>

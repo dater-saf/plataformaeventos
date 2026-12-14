@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Administração de eventos</title>
+<link rel="stylesheet" href="estilo.css?v=1">
+<script src="config.js?v=1"></script>
+<script src="lib/qrcode-generator.js"></script>
+<script src="comum.js?v=1"></script>
+<script src="cert.js?v=1"></script>
+<style>
+  main.adm { max-width: 1100px; margin: 18px auto 60px; padding: 0 14px; }
+  main.adm.estreita { max-width: 520px; }
+  .cab { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  .cab h2 { margin: 0; }
+  .cab .dir { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+  .eventos { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+  .ev-card { background: #fff; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,.05), 0 6px 18px rgba(0,0,0,.06); padding: 16px; border-top: 5px solid var(--c, var(--cor)); cursor: pointer; }
+  .ev-card:hover { box-shadow: 0 2px 4px rgba(0,0,0,.08), 0 10px 26px rgba(0,0,0,.1); }
+  .ev-card b { display: block; font-size: 16.5px; margin-bottom: 2px; }
+  .ev-card small { color: var(--suave); }
+  .ev-card .selos { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .abas.adm-abas { border-radius: 12px 12px 0 0; }
+  .painel { background: #fff; border-radius: 0 0 12px 12px; box-shadow: 0 8px 24px rgba(0,0,0,.06); padding: 22px; }
+  .salvar { position: sticky; bottom: 0; background: #fff; border-top: 1px solid var(--linha); margin: 22px -22px -22px; padding: 12px 22px; display: flex; gap: 10px; align-items: center; border-radius: 0 0 12px 12px; z-index: 3; }
+  .salvar .estado { font-size: 13.5px; color: var(--suave); }
+  .salvar .estado.sujo { color: #8a5300; font-weight: 600; }
+  .item { border: 1px solid var(--linha); border-radius: 10px; padding: 12px 12px 2px; margin-bottom: 10px; background: #fcfcfb; }
+  .item .topo-item { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
+  .item .topo-item b { margin-right: auto; font-size: 13px; color: var(--suave); }
+  .item .campos { display: grid; grid-template-columns: repeat(12, 1fr); gap: 0 10px; }
+  .item .campos > * { grid-column: span 12; }
+  @media (min-width: 700px) { .item .campos > .s3 { grid-column: span 3; } .item .campos > .s4 { grid-column: span 4; } .item .campos > .s6 { grid-column: span 6; } .item .campos > .s2 { grid-column: span 2; } .item .campos > .s8 { grid-column: span 8; } }
+  .item label.campo { margin-bottom: 10px; } .item label.campo > span { font-size: 12.5px; }
+  .item .check { margin-top: 26px; }
+  .ico { border: 0; background: #eef0ef; border-radius: 6px; width: 30px; height: 28px; cursor: pointer; font-size: 14px; }
+  .ico:hover { background: #e1e5e2; } .ico.del:hover { background: var(--erro-fundo); color: var(--erro); }
+  .upload { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; border: 1.5px dashed var(--linha); border-radius: 10px; padding: 10px; margin-bottom: 14px; }
+  .upload img { max-height: 70px; max-width: 220px; background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0 / 14px 14px; border-radius: 6px; }
+  .upload .txt { flex: 1; min-width: 160px; font-size: 14px; } .upload .txt b { display: block; } .upload .txt small { color: var(--suave); }
+  .cert-grade { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 22px; align-items: start; }
+  @media (max-width: 900px) { .cert-grade { grid-template-columns: 1fr; } }
+  .previa-box { position: sticky; top: 10px; }
+  .previa-wrap { width: 100%; aspect-ratio: 297 / 210; overflow: hidden; box-shadow: 0 2px 14px rgba(0,0,0,.15); background: #fff; position: relative; }
+  .previa-wrap .folha { transform-origin: 0 0; position: absolute; top: 0; left: 0; }
+  input[type=range] { width: 100%; accent-color: var(--cor); }
+  .faixa-lbl { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; }
+  .vars code { background: var(--fundo); border-radius: 4px; padding: 1px 5px; font-size: 12.5px; cursor: pointer; }
+  .links-ev .linha-link { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+  .links-ev input { flex: 1; min-width: 200px; font-family: ui-monospace, monospace; font-size: 13px; }
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .modal .caixa { background: #fff; border-radius: 14px; padding: 22px; width: 100%; max-width: 520px; max-height: 92vh; overflow: auto; }
+  .telao { position: fixed; inset: 0; background: #fff; z-index: 70; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; }
+  .telao canvas { width: min(62vh, 80vw); height: min(62vh, 80vw); image-rendering: pixelated; }
+  .telao h1 { margin: 0 0 4px; font-size: clamp(22px, 4vw, 40px); color: var(--cor-escura); }
+  .telao p { margin: 4px 0; font-size: clamp(16px, 2.4vw, 24px); }
+  .telao .fechar { position: absolute; top: 14px; right: 14px; }
+  .zona-perigo { border: 1.5px solid #f0b8b2; border-radius: 10px; padding: 14px; margin-top: 24px; }
+  tr.det td { background: var(--fundo); }
+  .ses-chk { display: inline-flex; gap: 6px; align-items: center; margin: 0 14px 6px 0; font-size: 13.5px; }
+  .nome-link { font-weight: 600; cursor: pointer; color: var(--cor-escura); }
+  @media print { .barra, .abas, .salvar, .cab .dir { display: none !important; } }
+</style>
+</head>
+<body>
+<div class="barra">
+  <div class="conteudo largo">
+    <div><b id="tituloPlat">Eventos</b> <small>· Administração</small></div>
+    <div class="dir"><small id="quem"></small><button class="btn peq oculto" id="btnSair" type="button">Sair</button></div>
+  </div>
+</div>
+
+<main class="adm" id="main">
+  <!-- LOGIN -->
+  <section id="telaLogin" class="cartao oculto">
+    <h2>Entrar</h2>
+    <p class="sub">Acesso restrito à equipe de organização.</p>
+    <div id="erroLogin" class="aviso erro oculto" role="alert"></div>
+    <form id="formLogin">
+      <label class="campo"><span>E-mail</span><input type="email" name="email" autocomplete="username" required></label>
+      <label class="campo"><span>Senha</span><input type="password" name="senha" autocomplete="current-password" required></label>
+      <button class="btn largo" id="btnEntrar">Entrar</button>
+    </form>
+    <p class="rodape"><button class="link" id="esqueci" type="button">Esqueci a senha</button></p>
+  </section>
+
+  <!-- SEM PERMISSÃO -->
+  <section id="telaSemAcesso" class="cartao oculto">
+    <h2>Sua conta ainda não é administradora</h2>
+    <p class="sub" id="semAcessoTxt"></p>
+    <pre id="semAcessoSql" style="white-space:pre-wrap;background:var(--fundo);padding:10px;border-radius:8px;font-size:13px"></pre>
+  </section>
+
+  <!-- LISTA DE EVENTOS -->
+  <section id="telaLista" class="oculto">
+    <div class="cab"><h2>Eventos</h2>
+      <div class="dir"><button class="btn sec peq" id="btnAdmins" type="button">Administradores</button><button class="btn peq" id="btnNovo" type="button">+ Novo evento</button></div></div>
+    <div id="listaEventos" class="eventos"></div>
+  </section>
+
+  <!-- EDITOR DO EVENTO -->
+  <section id="telaEvento" class="oculto">
+    <div class="cab">
+      <button class="btn sec peq" id="btnVoltar" type="button">← Eventos</button>
+      <h2 id="edNome"></h2>
+      <div class="dir"><a class="btn sec peq" id="lnkPagina" target="_blank" rel="noopener">Abrir página</a><a class="btn sec peq" id="lnkCred" target="_blank" rel="noopener">Credenciamento</a></div>
+    </div>
+    <nav class="abas adm-abas" id="edAbas">
+      <button data-t="geral" aria-selected="true">Geral</button>
+      <button data-t="aparencia">Aparência</button>
+      <button data-t="formulario">Formulário</button>
+      <button data-t="oficinas">Oficinas</button>
+      <button data-t="programacao">Programação</button>
+      <button data-t="presenca">Presença</button>
+      <button data-t="certificado">Certificado</button>
+      <button data-t="inscricoes">Inscrições</button>
+      <button data-t="acesso">Acesso e links</button>
+    </nav>
+
+    <div class="painel">
+      <!-- GERAL -->
+      <div data-painel="geral">
+        <div class="grade2">
+          <label class="campo"><span>Nome do evento</span><input type="text" data-k="nome"></label>
+          <label class="campo"><span>Endereço (no link)</span><input type="text" data-k="slug"><small id="slugAjuda"></small></label>
+        </div>
+        <label class="campo"><span>Tema / subtítulo <i>(opcional)</i></span><input type="text" data-k="config.tema"></label>
+        <div class="grade2">
+          <label class="campo"><span>Data (como aparece)</span><input type="text" data-k="config.data_texto" placeholder="8 a 10 de dezembro de 2026"><small>Também entra no certificado como {periodo}.</small></label>
+          <label class="campo"><span>Local</span><input type="text" data-k="config.local" placeholder="no auditório X, em Brasília/DF"><small>Também entra no certificado como {local}.</small></label>
+        </div>
+        <label class="campo"><span>Texto de apresentação (acima do formulário)</span><textarea data-k="config.sobre"></textarea></label>
+        <h3>Situação</h3>
+        <label class="check"><input type="checkbox" data-k="publicado"><span><b>Evento publicado</b><small>Aparece na lista pública e a página do evento abre para qualquer pessoa.</small></span></label>
+        <label class="check"><input type="checkbox" data-k="inscricoes_abertas"><span><b>Inscrições abertas</b><small>Desmarque para encerrar as inscrições na hora.</small></span></label>
+        <div class="grade2">
+          <label class="campo"><span>Encerrar inscrições automaticamente em <i>(opcional)</i></span><input type="datetime-local" data-k="inscricao_fim" data-tipo="datahora"></label>
+          <label class="campo"><span>Limite total de inscrições <i>(vazio = sem limite)</i></span><input type="number" min="0" data-k="limite_inscricoes"></label>
+        </div>
+      </div>
+
+      <!-- APARÊNCIA -->
+      <div data-painel="aparencia" class="oculto">
+        <label class="campo"><span>Cor principal</span><span style="display:flex;gap:10px;align-items:center"><input type="color" data-k="config.cor"><small>Usada no topo das páginas, nos botões e no certificado padrão.</small></span></label>
+        <div class="upload" data-up="config.logo_url" data-rotulo="Logo do evento" data-dica="PNG ou JPG, fundo transparente ou branco, até 5 MB."></div>
+        <div class="upload" data-up="config.banner_url" data-rotulo="Imagem de capa (opcional)" data-dica="Faixa larga exibida no topo da página de inscrição, ex.: 1600 × 500 px."></div>
+        <div class="upload" data-up="config.rodape_url" data-rotulo="Logos do rodapé (opcional)" data-dica="Faixa com as marcas de realização/apoio, ex.: 1600 × 220 px."></div>
+        <label class="campo"><span>Descrição do rodapé para leitores de tela</span><input type="text" data-k="config.rodape_alt" placeholder="Realização: …"></label>
+      </div>
+
+      <!-- FORMULÁRIO -->
+      <div data-painel="formulario" class="oculto">
+        <p class="sub">Nome, e-mail e telefone são sempre pedidos (o telefone é usado para recuperar o QR e registrar presença).</p>
+        <div class="grade2">
+          <label class="campo"><span>Instituição / organização</span><select data-k="config.campos.instituicao"><option value="opcional">Opcional</option><option value="obrigatorio">Obrigatório</option><option value="oculto">Não pedir</option></select></label>
+          <label class="campo"><span>Município e UF</span><select data-k="config.campos.municipio"><option value="opcional">Opcional</option><option value="obrigatorio">Obrigatório</option><option value="oculto">Não pedir</option></select></label>
+        </div>
+        <h3>Perguntas adicionais</h3>
+        <p class="peq-txt">Ex.: cargo, segmento, necessidade de acessibilidade, restrição alimentar. As respostas saem na exportação das inscrições.</p>
+        <div id="lstExtras"></div>
+        <button class="btn sec peq" type="button" data-add="extras">+ Pergunta</button>
+        <h3 style="margin-top:22px">Oficinas na inscrição</h3>
+        <div class="grade3">
+          <label class="campo"><span>Mínimo de escolhas</span><input type="number" min="0" data-k="min_oficinas"><small>0 = escolher é opcional.</small></label>
+          <label class="campo"><span>Máximo de escolhas</span><input type="number" min="0" data-k="max_oficinas"><small>1 = escolhe uma só.</small></label>
+          <label class="campo"><span>Título da seção</span><input type="text" data-k="config.titulo_oficinas" placeholder="Escolha sua oficina"></label>
+        </div>
+        <label class="campo"><span>Texto de consentimento (LGPD)</span><textarea data-k="config.texto_lgpd" placeholder="Autorizo o uso dos meus dados para fins de organização, credenciamento e certificação deste evento, conforme a LGPD (Lei nº 13.709/2018)."></textarea></label>
+      </div>
+
+      <!-- OFICINAS -->
+      <div data-painel="oficinas" class="oculto">
+        <p class="sub">Oficinas, grupos de trabalho ou atividades com vagas. Vagas em branco = sem limite. Para tirar uma oficina com inscritos da inscrição, desmarque “Ativa”.</p>
+        <div id="lstOficinas"></div>
+        <button class="btn sec peq" type="button" data-add="oficinas">+ Oficina</button>
+      </div>
+
+      <!-- PROGRAMAÇÃO -->
+      <div data-painel="programacao" class="oculto">
+        <p class="sub">Aparece na aba “Programação” da página do evento, agrupada por dia.</p>
+        <div id="lstProgramacao"></div>
+        <button class="btn sec peq" type="button" data-add="programacao">+ Atividade</button>
+      </div>
+
+      <!-- PRESENÇA -->
+      <div data-painel="presenca" class="oculto">
+        <p class="sub">Cada período tem um QR próprio. Projete o QR no telão, abra a lista durante a atividade e feche ao final. A frequência é calculada sobre todos os períodos cadastrados.</p>
+        <div id="lstSessoes"></div>
+        <button class="btn sec peq" type="button" data-add="sessoes">+ Período</button>
+        <p class="peq-txt">“Credenciamento conta como presença”: quem fez o credenciamento nesse dia é contado como presente nesse período, sem precisar ler o QR (útil para a abertura).</p>
+      </div>
+
+      <!-- CERTIFICADO -->
+      <div data-painel="certificado" class="oculto">
+        <div class="cert-grade">
+          <div>
+            <label class="check"><input type="checkbox" data-k="cert_liberado"><span><b>Emissão liberada</b><small>Mostra a aba “Certificado” na página do evento.</small></span></label>
+            <div class="grade2">
+              <label class="campo"><span>Quem recebe</span><select data-k="config.cert.criterio"><option value="frequencia">Frequência mínima</option><option value="credenciamento">Quem se credenciou</option><option value="inscricao">Todos os inscritos</option></select></label>
+              <label class="campo" id="cFreq"><span>Frequência mínima (%)</span><input type="number" min="0" max="100" data-k="config.cert.freq_minima"></label>
+              <label class="campo"><span>Carga horária</span><select data-k="config.cert.carga_modo"><option value="fixa">Fixa, igual para todos</option><option value="presenca">Soma dos períodos presentes</option></select></label>
+              <label class="campo" id="cCarga"><span>Horas</span><input type="number" min="0" step="0.5" data-k="config.cert.carga_horaria"></label>
+            </div>
+            <div class="upload" data-up="config.cert.fundo_url" data-rotulo="Imagem de fundo (opcional)" data-dica="A4 deitado: 3508 × 2480 px (ou 1754 × 1240). Pode já conter logos, molduras e assinaturas. Sem imagem, usa um modelo simples com a cor e o logo do evento."></div>
+            <div class="grade2">
+              <label class="campo"><span>Título</span><input type="text" data-k="config.cert.titulo" placeholder="(sem título)"></label>
+              <label class="campo"><span>Subtítulo</span><input type="text" data-k="config.cert.subtitulo" placeholder="(sem subtítulo)"></label>
+            </div>
+            <label class="campo"><span>Texto</span><textarea data-k="config.cert.texto" style="min-height:120px"></textarea>
+              <small class="vars">Clique para inserir: <code>{nome}</code> <code>{evento}</code> <code>{tema}</code> <code>{periodo}</code> <code>{local}</code> <code>{carga_horaria}</code> <code>{oficinas}</code> <code>{instituicao}</code> <code>{frequencia}</code> · <code>**negrito**</code></small></label>
+            <label class="campo"><span>Cidade e data</span><input type="text" data-k="config.cert.cidade_data" placeholder="Brasília/DF, 10 de dezembro de 2026."></label>
+            <div class="grade3">
+              <label class="campo"><span>Fonte</span><select data-k="config.cert.fonte"><option value="sem_serifa">Sem serifa</option><option value="serifa">Com serifa</option></select></label>
+              <label class="campo"><span>Tamanho (pt)</span><input type="number" min="8" max="30" step="0.5" data-k="config.cert.tamanho"></label>
+              <label class="campo"><span>Cor do texto</span><input type="color" data-k="config.cert.cor_texto"></label>
+              <label class="campo"><span>Alinhamento</span><select data-k="config.cert.alinhamento"><option value="justify">Justificado</option><option value="left">Esquerda</option><option value="center">Centro</option></select></label>
+            </div>
+            <label class="check"><input type="checkbox" data-k="config.cert.nome_destaque"><span>Nome em destaque (linha própria, letra maior)</span></label>
+            <label class="check"><input type="checkbox" data-k="config.cert.mostrar_logo"><span>Mostrar o logo do evento (só no modelo sem imagem de fundo)</span></label>
+            <label class="check"><input type="checkbox" data-k="config.cert.mostrar_validacao"><span>Código e QR de validação no canto inferior</span></label>
+            <h3>Posição do texto</h3>
+            <div class="grade2">
+              <label class="campo"><span class="faixa-lbl">Margem esquerda <output data-o="config.cert.area_x"></output></span><input type="range" min="0" max="60" data-k="config.cert.area_x"></label>
+              <label class="campo"><span class="faixa-lbl">Largura <output data-o="config.cert.area_w"></output></span><input type="range" min="30" max="100" data-k="config.cert.area_w"></label>
+              <label class="campo"><span class="faixa-lbl">Topo do texto <output data-o="config.cert.area_y"></output></span><input type="range" min="0" max="80" data-k="config.cert.area_y"></label>
+              <label class="campo"><span class="faixa-lbl">Altura das assinaturas <output data-o="config.cert.assin_y"></output></span><input type="range" min="40" max="92" data-k="config.cert.assin_y"></label>
+            </div>
+            <h3>Assinaturas</h3>
+            <p class="peq-txt">Deixe vazio se a imagem de fundo já traz as assinaturas.</p>
+            <div id="lstAssinaturas"></div>
+            <button class="btn sec peq" type="button" data-add="assinaturas">+ Assinatura</button>
+          </div>
+          <div class="previa-box">
+            <div class="previa-wrap" id="previa"></div>
+            <p class="peq-txt">Prévia com dados fictícios, atualizada enquanto você edita.</p>
+            <div class="acoes esq"><a class="btn sec peq" id="lnkPrevia" target="_blank" rel="noopener">Prévia em tamanho real</a><a class="btn sec peq" id="lnkLote" target="_blank" rel="noopener">Gerar todos os certificados</a></div>
+            <p class="peq-txt">Os dois botões usam o que está salvo. Salve antes.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- INSCRIÇÕES -->
+      <div data-painel="inscricoes" class="oculto">
+        <div class="numeros" id="insNumeros"></div>
+        <div class="busca" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+          <input type="search" id="insBusca" placeholder="Buscar por nome, e-mail, instituição ou código" style="flex:1;min-width:220px">
+          <button class="btn sec peq" id="insAtualizar" type="button">Atualizar</button>
+          <button class="btn peq" id="insCSV" type="button">Exportar planilha (CSV)</button>
+        </div>
+        <p class="peq-txt">Clique no nome para ver e corrigir presenças.</p>
+        <div class="tabela-wrap"><table class="tab"><thead><tr><th>Nome</th><th>Instituição</th><th>Oficinas</th><th>Credenciamento</th><th class="num">Freq.</th><th>Certificado</th><th></th></tr></thead><tbody id="insTab"></tbody></table></div>
+      </div>
+
+      <!-- ACESSO -->
+      <div data-painel="acesso" class="oculto">
+        <h3>Links</h3>
+        <div class="links-ev" id="links"></div>
+        <h3 style="margin-top:20px">PIN do credenciamento</h3>
+        <p class="sub" id="pinSituacao"></p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;max-width:520px">
+          <input type="text" id="novoPin" placeholder="Novo PIN (mínimo 6 caracteres)" autocomplete="off" style="flex:1;min-width:200px">
+          <button class="btn peq" id="btnPin" type="button">Definir PIN</button>
+        </div>
+        <p class="peq-txt">O PIN fica guardado de forma criptografada. Ao trocá-lo, a equipe precisa entrar de novo. Administradores logados não precisam de PIN.</p>
+        <h3 style="margin-top:20px">Reaproveitar</h3>
+        <p class="peq-txt">Cria um evento novo com a mesma aparência, formulário, oficinas, programação, períodos e certificado — sem as inscrições.</p>
+        <button class="btn sec peq" id="btnDuplicar" type="button">Duplicar este evento</button>
+        <div class="zona-perigo">
+          <h3 style="color:var(--erro)">Excluir evento</h3>
+          <p class="peq-txt">Apaga o evento com todas as inscrições, presenças e configurações. Não dá para desfazer. Exporte a planilha antes.</p>
+          <button class="btn perigo peq" id="btnExcluir" type="button">Excluir evento…</button>
+        </div>
+      </div>
+
+      <div class="salvar" id="barraSalvar">
+        <button class="btn" id="btnSalvar" type="button">Salvar</button>
+        <span class="estado" id="estado"></span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="modal oculto" id="modal"><div class="caixa" id="modalCaixa"></div></div>
+<div class="telao oculto" id="telao">
+  <button class="btn sec peq fechar" id="telaoFechar" type="button">Fechar ✕</button>
+  <h1 id="telaoEv"></h1>
+  <p><b id="telaoRot"></b></p>
+  <canvas id="telaoQR"></canvas>
+  <p>Aponte a câmera do celular para registrar sua presença</p>
+  <p class="peq-txt" id="telaoUrl"></p>
+</div>
+
+<script src="admin.js?v=1"></script>
+</body>
+</html>
